@@ -185,6 +185,13 @@ music_play_media:
       required: true
       selector:
         text:
+    rooms:
+      required: false
+      selector:
+        entity:
+          multiple: true
+          domain: media_player
+          integration: music_assistant
 clean_areas:
   fields:
     areas:
@@ -230,5 +237,20 @@ live_tv_stop:
     screen:
       required: true
       example: Den HomeView
+      selector:
+        text:
+clear_done:
+  fields:
+    kind:
+      required: true
+      example: dishwasher
+      selector:
+        select:
+          options:
+            - laundry
+            - dishwasher
+    machine:
+      required: true
+      example: sensor.dishwasher_power
       selector:
         text:

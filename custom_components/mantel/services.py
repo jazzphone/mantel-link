@@ -19,6 +19,8 @@ same schema HK Frontend had; Mantel checks it all again and answers.
   live_tv_stop       the screen's TV in Apple's Home app does (Mantel's own:
                      only a channel its TV has; never an alias, HK Frontend
                      never had them)
+  clear_done         a held Done cleared, the Laundry's or the Dishwasher's
+                     (Mantel's own, never an alias)
 
 THE ALIASES. Registered only for a name HK Frontend does not have right now:
 if HK Frontend (still installed) sets up later, its own registration replaces
@@ -128,8 +130,8 @@ def _register(hass: HomeAssistant, domain: str, service: str) -> None:
     elif service == "set_black_screen" and domain == HK_DOMAIN:
         hass.services.async_register(domain, service, _black_screen_alias(hass),
                                      cv.make_entity_service_schema(BLACK_SCREEN_SCHEMA))
-    elif service in TV_SCHEMAS and domain == DOMAIN:
-        hass.services.async_register(domain, service, _forwarder(hass, domain, service), TV_SCHEMAS[service],
+    elif service in OWN_SCHEMAS and domain == DOMAIN:
+        hass.services.async_register(domain, service, _forwarder(hass, domain, service), OWN_SCHEMAS[service],
                                      supports_response=SupportsResponse.OPTIONAL)
     elif service in MORE_SCHEMAS:
         hass.services.async_register(domain, service, _forwarder(hass, domain, service), MORE_SCHEMAS[service],
@@ -149,23 +151,29 @@ MORE_SCHEMAS: dict[str, Any] = {
     "music_transport": vol.Schema({vol.Required("player"): cv.entity_id, vol.Required("command"): vol.In(TRANSPORT),
                                    vol.Optional("level"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1))}),
     "music_play_media": vol.Schema({vol.Required("player"): cv.entity_id, vol.Required("media_content_id"): cv.string,
-                                    vol.Required("media_content_type"): cv.string}),
+                                    vol.Required("media_content_type"): cv.string,
+                                    vol.Optional("rooms"): ROOMS}),
     "clean_areas": vol.Schema({vol.Required("areas"): vol.All(cv.ensure_list, [cv.string]),
                                vol.Optional("dry_run", default=False): cv.boolean}),
     "pause_automation": vol.Schema({vol.Required("entity_id"): AUTOMATION, vol.Optional("until"): cv.datetime}),
     "resume_automation": vol.Schema({vol.Required("entity_id"): AUTOMATION}),
 }
 # Mantel's own (not HK Frontend's, so no alias): Live TV on a paired AirPlay screen, by the screen's name or id and the
-# channel's number or name, as the screen's Live TV in the Home app does it (Mantel's cameras/live_tv_buttons.py)
-TV_SCHEMAS: dict[str, Any] = {
+# channel's number or name, as the screen's Live TV in the Home app does it (Mantel's cameras/live_tv_buttons.py), and
+# clear_done
+OWN_SCHEMAS: dict[str, Any] = {
     "live_tv_play": vol.Schema({vol.Required("channel"): cv.string, vol.Required("screen"): cv.string}),
     "live_tv_stop": vol.Schema({vol.Required("screen"): cv.string}),
+    # a held Done cleared (the Laundry's or the Dishwasher's), as the Clear key on its card does; HK Frontend's cards
+    # inside Home Assistant send it (hk-laundry.js / hk-dishwasher.js `clearCall`)
+    "clear_done": vol.Schema({vol.Required("kind"): vol.In(("laundry", "dishwasher")),
+                              vol.Required("machine"): vol.All(cv.string, vol.Length(min=1, max=255))}),
 }
 # which of them answer (HK Frontend's: music and Clean Areas)
 ANSWERS = {"music_play", "music_transfer", "music_stop", "music_transport", "music_play_media", "clean_areas"}
 
 # the mantel.* domain actions (set_black_screen is the switch platform's)
-OWN = ("show_popup", "close_popup", "notify", *MORE_SCHEMAS, *TV_SCHEMAS)
+OWN = ("show_popup", "close_popup", "notify", *MORE_SCHEMAS, *OWN_SCHEMAS)
 # the hk_frontend.* names Mantel Link answers while HK Frontend does not
 ALIASES = ("set_black_screen", "show_popup", "close_popup", "notify", *MORE_SCHEMAS)
 
